@@ -85,7 +85,7 @@ test('examining an empty prop emits flavor and does not spend the clue budget', 
   assert.ok(flavor.text.includes('a cadeira'), 'flavor names the prop readably');
 });
 
-test('clicking a lamp toggles its kind silently but still costs a turn', () => {
+test('clicking a lamp toggles its state silently but still costs a turn', () => {
   // 7-room line; the wanderer at the far end (only neighbour: room 5) is forced
   // one step inward, so the turn advances it observably without a cue.
   const rooms = [0, 1, 2, 3, 4, 5, 6].map(makeRoom);
@@ -96,10 +96,11 @@ test('clicking a lamp toggles its kind silently but still costs a turn', () => {
     entities: [{ id: 0, type: 'wanderer', speed: 1, roomId: 6 }],
     status: 'playing', loseReason: null, cluesUsed: 0,
   };
-  s.rooms[0].props = [{ id: '0-0', kind: 'lampada_apagada', clue: null }];
+  s.rooms[0].props = [{ id: '0-0', kind: 'lampada', state: { on: false }, clue: null }];
   const { state, events } = tick(s, { type: 'interact', propId: '0-0' });
   assert.equal(state.status, 'playing');
-  assert.equal(state.rooms[0].props[0].kind, 'lampada_acesa', 'lamp should flip to its on variant');
+  assert.equal(state.rooms[0].props[0].kind, 'lampada', 'lamp kind is immutable');
+  assert.equal(state.rooms[0].props[0].state.on, true, 'lamp should flip to its on state');
   assert.ok(!events.some(e => e.type === 'flavor'), 'a lamp toggle should not emit flavor text');
   assert.equal(state.entities[0].roomId, 5, 'the toggle should cost a turn — the wanderer advances');
   assert.equal(state.cluesUsed, 0, 'a lamp toggle never spends the clue budget');

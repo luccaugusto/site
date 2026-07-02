@@ -129,3 +129,33 @@ html, body { margin: 0; height: 100%; }
 /* DEBUG: the wanderer's current room — magenta, drawn above every other marker. */
 .br-cell--entity { background: #c026d3; border-color: #ff8df0; color: #fff;
   box-shadow: 0 0 8px #c026d3; z-index: 4; }
+
+/* ==========================================================================
+   MOBILE — portrait phones. Desktop sizes doors as % of a wide scene and
+   props at a fixed 184px; on a narrow screen that inverts the proportions
+   (huge props, sliver doors). Rebalance: doors grow, props shrink, quadros
+   move up clear of the doors, and the talk modal fits the viewport.
+   ========================================================================== */
+@media (max-width: 808px) {
+  /* Doors: wider footprints so they read (and tap) like doors. */
+  .br-door--ahead { width: 30%; height: 38%; left: 35%; }
+  .br-door--left  { width: 22%; height: 52%; left: 0; }
+  .br-door--right { width: 22%; height: 52%; right: 0; }
+  .br-door--back  { width: 40%; height: 12%; }
+
+  /* Props: roughly half the desktop sprite size. */
+  .br-sprite { width: 96px; height: 96px; }
+
+  /* Quadros hang high, clear of the enlarged side doors. Placement comes as
+     an inline style from render.js, so !important is needed to override it. */
+  .br-prop--quadro_1, .br-prop--quadro_3 { top: 6% !important; left: 8% !important; }
+  .br-prop--quadro_2, .br-prop--quadro_4 { top: 6% !important; left: 70% !important; }
+
+  /* Person + talk modal: smaller image and text so the whole dialog fits;
+     scroll as a last resort instead of clipping off-screen. */
+  .br-person { height: 42%; }
+  .br-modal { justify-content: flex-start; overflow-y: auto; gap: 16px; padding: 20px 16px; }
+  .br-modal img { max-width: 80vw; max-height: 34vh; margin-top: auto; }
+  .br-modal p { font-size: 16px; }
+  .br-modal button { margin-bottom: auto; }
+}

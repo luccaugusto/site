@@ -1,24 +1,18 @@
 import { DIRECTIONS } from "./graph.js";
-import { DIR_PT, personById, placeRoomProps } from "./content.js";
-
-// Sprite registry seam: register a URL for a kind to render it as an <img>.
-const SPRITES = Object.create(null); // e.g. SPRITES['prop:lampada_acesa'] = '/assets/backrooms/images/lamp-on.png'
-export function registerSprite(key, url) {
-  SPRITES[key] = url;
-}
+import { DIR_PT, personById, placeRoomProps, propSprite } from "./content.js";
 
 // Every prop kind is sprite-backed (see content.PROP_SPRITES), so the <img>
 // branch is the live path. The empty-span fallback is just a defensive no-op
-// for an unregistered key — broken images degrade to their alt text.
-export function resolveVisual(key) {
-  if (SPRITES[key]) {
-    const img = document.createElement("img");
-    img.src = SPRITES[key];
-    img.alt = key;
-    img.className = "br-sprite";
+// for a kind with no sprite — broken images degrade to their alt text.
+function propVisual(kind, state) {
+  const url = propSprite(kind, state);
+  if (url) {
+    const img = el("img", "br-sprite");
+    img.src = url;
+    img.alt = kind;
     return img;
   }
-  return document.createElement("span");
+  return document.createElement("span"); // no class to assign for the fallback
 }
 
 export function renderRoom(root, state, onAction) {
@@ -27,8 +21,7 @@ export function renderRoom(root, state, onAction) {
 
   // The scene backdrop (walls/floor/ceiling) is a single photographic background
   // set in CSS on .br-scene; props, doors, hints and people layer on top.
-  const scene = document.createElement("div");
-  scene.className = "br-scene";
+  const scene = el("div", "br-scene");
 
   // Doors
   for (const dir of DIRECTIONS) {
@@ -61,7 +54,7 @@ export function renderRoom(root, state, onAction) {
   // Props — placement (incl. same-kind fan-out and lamp-toggle stability) is
   // resolved by content.placeRoomProps; each kind owns its base style/transform.
   for (const place of placeRoomProps(room.props)) {
-    const node = resolveVisual(`prop:${place.kind}`);
+    const node = propVisual(place.kind, place.state);
     node.classList.add("br-prop", `br-prop--${place.kind}`);
     node.style.left = place.left;
     node.style.top = place.top;
@@ -77,10 +70,9 @@ export function renderRoom(root, state, onAction) {
   if (room.person) {
     const def = personById(room.person.kind);
     if (def) {
-      const fig = document.createElement("img");
+      const fig = el("img", "br-person");
       fig.src = def.image;
       fig.alt = def.name;
-      fig.className = "br-person";
       fig.title = def.name;
       fig.addEventListener("click", () => onAction({ type: "talk" }));
       scene.append(fig);

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fillHint, cueFor, tauntFor, DIR_PT, PROP_KINDS, PROP_NAMES, propName, PROP_SPRITES, toggleLamp, placeRoomProps, PEOPLE, personById, PROP_STYLES, PROP_DEFAULT, resolvePropPlacement, CLUE_EXIT, CLUE_DREAD, fillClue, dreadFor } from '../content.js';
+import { fillHint, cueFor, tauntFor, DIR_PT, PROP_SPAWNS, PROP_NAMES, propName, PROP_SPRITES, propSprite, placeRoomProps, PEOPLE, personById, PROP_STYLES, PROP_DEFAULT, resolvePropPlacement, CLUE_EXIT, CLUE_DREAD, fillClue, dreadFor } from '../content.js';
+
+const PROP_KINDS = [...new Set(PROP_SPAWNS.map((s) => s.kind))];
 
 test('fillHint substitutes the pt-BR direction word', () => {
   assert.equal(fillHint('vai pra {dir}.', 'left'), 'vai pra esquerda.');
@@ -23,24 +25,26 @@ test('tauntFor taunts the wanderer; unknown entity types have none', () => {
   for (const t of ['hunter','sprinter','stalker']) assert.equal(tauntFor(t), undefined);
 });
 
-test('toggleLamp flips a lamp to its opposite variant', () => {
-  assert.equal(toggleLamp('lampada_acesa'), 'lampada_apagada');
-  assert.equal(toggleLamp('lampada_apagada'), 'lampada_acesa');
+test('propSprite resolves plain kinds directly and lamp variants by state', () => {
+  assert.equal(propSprite('quadro_1', {}), PROP_SPRITES.quadro_1);
+  assert.equal(propSprite('cadeira', {}), PROP_SPRITES.cadeira);
+  assert.equal(propSprite('lampada', { on: true }), PROP_SPRITES.lampada.on);
+  assert.equal(propSprite('lampada', { on: false }), PROP_SPRITES.lampada.off);
+  assert.equal(propSprite('lampada', undefined), PROP_SPRITES.lampada.off, 'missing state resolves instead of throwing');
 });
 
-test('toggleLamp returns null for kinds that are not lamps', () => {
-  assert.equal(toggleLamp('cadeira'), null);
-  assert.equal(toggleLamp('quadro_1'), null);
-  assert.equal(toggleLamp('not-a-prop'), null);
+test('propSprite returns null for an unknown kind', () => {
+  assert.equal(propSprite('not-a-prop', {}), null);
 });
 
 test('PROP_SPRITES backs every prop kind with an image; lamps map to on/off', () => {
   for (const k of PROP_KINDS) {
+    if (k === 'lampada') continue;
     assert.ok(PROP_SPRITES[k], `missing sprite for ${k}`);
     assert.match(PROP_SPRITES[k], /\.(png|jpg)$/, `bad sprite url for ${k}`);
   }
-  assert.match(PROP_SPRITES.lampada_acesa, /lamp-on\.png$/);
-  assert.match(PROP_SPRITES.lampada_apagada, /lamp-off\.png$/);
+  assert.match(PROP_SPRITES.lampada.on, /lamp-on\.png$/);
+  assert.match(PROP_SPRITES.lampada.off, /lamp-off\.png$/);
 });
 
 test('PEOPLE pool has the three celebrities, each fully described', () => {
@@ -70,12 +74,12 @@ test('resolvePropPlacement returns the base style for a lone prop', () => {
 });
 
 test('resolvePropPlacement fans same-kind duplicates to distinct lefts', () => {
-  const a = resolvePropPlacement('lampada_acesa', '3-0', 0, 2);
-  const b = resolvePropPlacement('lampada_acesa', '3-1', 1, 2);
+  const a = resolvePropPlacement('lampada', '3-0', 0, 2);
+  const b = resolvePropPlacement('lampada', '3-1', 1, 2);
   assert.notEqual(a.left, b.left);
   // top + transform stay put — only horizontal placement changes
-  assert.equal(a.top, PROP_STYLES.lampada_acesa.top);
-  assert.equal(a.transform, PROP_STYLES.lampada_acesa.transform);
+  assert.equal(a.top, PROP_STYLES.lampada.top);
+  assert.equal(a.transform, PROP_STYLES.lampada.transform);
 });
 
 test('resolvePropPlacement is deterministic for the same prop', () => {
@@ -92,16 +96,16 @@ test('resolvePropPlacement falls back to PROP_DEFAULT for unknown kinds', () => 
 test('placeRoomProps fans out two lamps and keeps them put when one is toggled', () => {
   // Two lamps in a room → they must occupy distinct lanes, not stack.
   const off = [
-    { id: '3-0', kind: 'lampada_apagada' },
-    { id: '3-1', kind: 'lampada_apagada' },
+    { id: '3-0', kind: 'lampada', state: { on: false } },
+    { id: '3-1', kind: 'lampada', state: { on: false } },
   ];
   const before = placeRoomProps(off);
   assert.notEqual(before[0].left, before[1].left, 'two lamps should fan out');
 
-  // Toggle the first lamp on — same physical objects, just different kinds.
+  // Toggle the first lamp on — same physical objects, just different state.
   const toggled = [
-    { id: '3-0', kind: 'lampada_acesa' },
-    { id: '3-1', kind: 'lampada_apagada' },
+    { id: '3-0', kind: 'lampada', state: { on: true } },
+    { id: '3-1', kind: 'lampada', state: { on: false } },
   ];
   const after = placeRoomProps(toggled);
   assert.notEqual(after[0].left, after[1].left, 'toggling must NOT collapse them onto each other');

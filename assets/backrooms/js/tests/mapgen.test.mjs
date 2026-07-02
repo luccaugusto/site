@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRng } from '../rng.js';
 import { bfsDistances, shortestPath, shortestStep, RECIPROCAL, DIRECTIONS as DIRS } from '../graph.js';
-import { generateMap, degree, placeContent, chooseEntitySpawns, layoutVisited, makeRoom, connect } from '../mapgen.js';
+import { generateMap, degree, chooseEntitySpawns, layoutVisited, makeRoom, connect } from '../mapgen.js';
 import { PEOPLE } from '../content.js';
 import { config } from '../config.js';
 
@@ -81,8 +81,19 @@ test('lamps never carry a clue, even when every prop is forced to clue', () => {
   for (let seed = 0; seed < 30; seed++) {
     const { rooms } = gen(seed, { CLUE_PROP_CHANCE: 1 });
     for (const r of rooms) for (const p of r.props) {
-      if (p.kind === 'lampada_acesa' || p.kind === 'lampada_apagada')
+      if (p.kind === 'lampada')
         assert.equal(p.clue, null, `seed ${seed}: lamp ${p.id} carried a clue`);
+    }
+  }
+});
+
+test('every generated prop has a state object; every lamp has boolean state.on', () => {
+  for (let seed = 0; seed < 25; seed++) {
+    const { rooms } = gen(seed);
+    for (const r of rooms) for (const p of r.props) {
+      assert.ok(p.state && typeof p.state === 'object', `seed ${seed}: prop ${p.id} missing state`);
+      if (p.kind === 'lampada')
+        assert.equal(typeof p.state.on, 'boolean', `seed ${seed}: lamp ${p.id} missing state.on`);
     }
   }
 });

@@ -5,15 +5,18 @@ export const DIR_PT = {
   right: "direita",
 };
 
-export const PROP_KINDS = [
-  "quadro_1",
-  "quadro_2",
-  "quadro_3",
-  "quadro_4",
-  "lampada_acesa",
-  "lampada_apagada",
-  "cadeira",
-  "lixeira",
+// Spawn table for room props: one pick(rng, …) draws a prop's kind and initial
+// state together. Lamps get two entries so on and off spawns are equally likely
+// at a 2/8 lamp frequency, without a second RNG draw.
+export const PROP_SPAWNS = [
+  { kind: "quadro_1" },
+  { kind: "quadro_2" },
+  { kind: "quadro_3" },
+  { kind: "quadro_4" },
+  { kind: "lampada", state: { on: true } },
+  { kind: "lampada", state: { on: false } },
+  { kind: "cadeira" },
+  { kind: "lixeira" },
 ];
 
 // Player-facing names (article included) for props you can examine. Keeps the
@@ -58,8 +61,7 @@ export const PROP_STYLES = {
     transform: "perspective(400px) rotateY(-50deg)",
   },
   // Lamps — face-on, no perspective, mid-height.
-  lampada_acesa: { left: "50%", top: "50%", transform: "none" },
-  lampada_apagada: { left: "50%", top: "50%", transform: "none" },
+  lampada: { left: "50%", top: "50%", transform: "none" },
   // Floor clutter — lower in the frame, flat.
   cadeira: { left: "30%", top: "60%", transform: "none" },
   lixeira: { left: "72%", top: "62%", transform: "none" },
@@ -105,51 +107,54 @@ export function resolvePropPlacement(kind, id, dupIndex, dupCount) {
   };
 }
 
-// Every prop kind is backed by a sprite image, registered at startup (see
-// main.js → render.registerSprite) and swapped in for the kind by render.js.
-// Single source of truth: quadros are paintings hung on the wall; the two lamp
-// kinds are the on/off variants a lamp flips between (see toggleLamp +
-// game.tick's `interact`); the rest is floor furniture.
+// Every prop kind is backed by a sprite image, swapped in for the kind by
+// render.js. Plain kinds map straight to a URL; stateful kinds (lamps) map to
+// an { on, off } variant pair resolved by propSprite.
 export const PROP_SPRITES = {
   quadro_1: "/assets/backrooms/images/quadro-monociclo.jpg",
   quadro_2: "/assets/backrooms/images/quadro-creeper.jpg",
   quadro_3: "/assets/backrooms/images/quadro-caveira.jpg",
   quadro_4: "/assets/backrooms/images/quadro-karate.jpg",
-  lampada_acesa: "/assets/backrooms/images/lamp-on.png",
-  lampada_apagada: "/assets/backrooms/images/lamp-off.png",
+  lampada: {
+    on: "/assets/backrooms/images/lamp-on.png",
+    off: "/assets/backrooms/images/lamp-off.png",
+  },
   cadeira: "/assets/backrooms/images/chair.png",
   lixeira: "/assets/backrooms/images/bin.png",
 };
-// Returns the opposite lamp kind for a lamp, or null when `kind` is not a lamp.
-// Doubles as the "is this prop a lamp?" predicate.
-export function toggleLamp(kind) {
-  if (kind === "lampada_acesa") return "lampada_apagada";
-  if (kind === "lampada_apagada") return "lampada_acesa";
-  return null;
+// Resolves a prop's sprite URL given its (immutable) kind and (mutable) state.
+// Total function: unknown kinds (and a missing state) resolve to null, never throw.
+export function propSprite(kind, state) {
+  const s = PROP_SPRITES[kind];
+  if (typeof s === "string") return s;
+  return s ? s[state?.on ? "on" : "off"] : null;
 }
 
-// Resolve placements for every prop in a room, keyed by a STABLE placement group
-// so a prop never jumps when its kind changes. Lamps are the reason: toggling one
-// flips its kind (lampada_acesa ⇄ lampada_apagada). If we grouped by raw kind, two
-// lamps fanned out into two lanes would collapse onto the same base spot the moment
-// they differed (each becomes a lone prop of its kind). Both lamp variants share a
-// single group ("lampada"), so the fan-out — and each lamp's lane — stays put.
+// Every sprite URL a prop can resolve to, for cache warming. Keeps the
+// string-vs-variant-map shape of PROP_SPRITES values private to this module.
+export function propSpriteUrls() {
+  return Object.values(PROP_SPRITES).flatMap((v) =>
+    typeof v === "string" ? [v] : Object.values(v),
+  );
+}
+
+// Resolve placements for every prop in a room. A prop's kind is now immutable
+// identity (see the `state` object for mutable facts like a lamp's on/off), so
+// grouping/counting by raw kind is safe — no lane collisions on toggle.
 export function placeRoomProps(props) {
-  const groupOf = (kind) => (toggleLamp(kind) ? "lampada" : kind);
   const counts = {};
   for (const p of props) {
-    const g = groupOf(p.kind);
-    counts[g] = (counts[g] || 0) + 1;
+    counts[p.kind] = (counts[p.kind] || 0) + 1;
   }
   const seen = {};
   return props.map((p) => {
-    const g = groupOf(p.kind);
-    const dupIndex = seen[g] || 0;
-    seen[g] = dupIndex + 1;
+    const dupIndex = seen[p.kind] || 0;
+    seen[p.kind] = dupIndex + 1;
     return {
       id: p.id,
       kind: p.kind,
-      ...resolvePropPlacement(p.kind, p.id, dupIndex, counts[g]),
+      state: p.state,
+      ...resolvePropPlacement(p.kind, p.id, dupIndex, counts[p.kind]),
     };
   });
 }
@@ -189,9 +194,10 @@ export const HINT_DECEPTIVE = [
   "Equipe de exploração, o caminho pra casa é pra {dir}!",
   "A gerência adverte: evite se perder, siga para {dir}.",
 ];
-export function fillHint(template, dir) {
+export function fillTemplate(template, dir) {
   return template.replaceAll("{dir}", DIR_PT[dir]);
 }
+export const fillHint = fillTemplate;
 
 // Prop clues — the honest counterpart to wall hints. A prop clue NEVER lies: it
 // always points toward the real exit. The direction is resolved at map-generation
@@ -201,9 +207,7 @@ export const CLUE_EXIT = [
   "siga para {dir}",
   "o caminho certo é para {dir}",
 ];
-export function fillClue(template, dir) {
-  return template.replaceAll("{dir}", DIR_PT[dir]);
-}
+export const fillClue = fillTemplate;
 
 // Touching more objects increases the dread, touch too many and become one with the backrooms
 export const CLUE_DREAD = [
@@ -226,7 +230,7 @@ export const CUES = {
   far: "Um barulho a {dir}, ou será que foi coisa da sua cabeça?",
 };
 export function cueFor(intensity, dir) {
-  return CUES[intensity].replaceAll("{dir}", DIR_PT[dir]);
+  return fillTemplate(CUES[intensity], dir);
 }
 
 export const TAUNTS = {

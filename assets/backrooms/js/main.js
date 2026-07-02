@@ -1,8 +1,8 @@
 import { config } from "./config.js";
 import { makeRng } from "./rng.js";
 import { createGame, tick } from "./game.js";
-import { renderRoom, registerSprite } from "./render.js";
-import { PROP_SPRITES, TIME_DEATH, INITIAL_DIALOG } from "./content.js";
+import { renderRoom } from "./render.js";
+import { TIME_DEATH, INITIAL_DIALOG } from "./content.js";
 import { showCue, showDialog } from "./messages.js";
 import { playIntro } from "./intro.js";
 import { showWinScreen } from "./winscreen.js";
@@ -14,11 +14,6 @@ function seedFromEnv() {
   if (q !== null && q !== "") return Number(q) >>> 0;
   if (config.SEED !== null) return config.SEED >>> 0;
   return (Date.now() ^ (Math.random() * 1e9)) >>> 0;
-}
-
-// Register every prop kind's sprite so render draws it as an <img>.
-for (const [kind, url] of Object.entries(PROP_SPRITES)) {
-  registerSprite(`prop:${kind}`, url);
 }
 
 const root = document.getElementById("br-game");
@@ -44,15 +39,11 @@ function clearTimeLimit() {
   }
 }
 
-function onTimeLimit() {
-  timeLimitTimer = null;
-  if (game.status !== "playing") return;
-  game.status = "lost";
-  game.loseReason = "time";
-  busy = true; // run's over — lock input behind the death screen
+// Death screen: show the text/image, then redirect once the player dismisses it.
+function showDeathScreen(text, image) {
   showDialog({
-    text: TIME_DEATH.text,
-    image: TIME_DEATH.image,
+    text,
+    image,
     button: "Sair",
     onClose: () => {
       location.href = config.LOSE_URL;
@@ -60,17 +51,24 @@ function onTimeLimit() {
   });
 }
 
-async function handleEvents(events) {
+function onTimeLimit() {
+  timeLimitTimer = null;
+  if (game.status !== "playing") return;
+  game.status = "lost";
+  game.loseReason = "time";
+  busy = true; // run's over — lock input behind the death screen
+  showDeathScreen(TIME_DEATH.text, TIME_DEATH.image);
+}
+
+function handleEvents(events) {
   for (const ev of events) {
     if (ev.type === "cue") {
       showCue(ev.text, ev.intensity);
     } else if (ev.type === "flavor") {
       showCue(ev.text, "far");
-    } else if (ev.type === "clue") {
+    } else if (ev.type === "clue" || ev.type === "talk") {
       showDialog({ text: ev.text, image: ev.image });
-    } else if (ev.type === "talk")
-      showDialog({ text: ev.text, image: ev.image });
-    else if (ev.type === "win") {
+    } else if (ev.type === "win") {
       onWin();
       return true;
     } else if (ev.type === "captured") {
@@ -85,15 +83,7 @@ async function handleEvents(events) {
       });
       return true;
     } else if (ev.type === "lose") {
-      // Wait for the player to dismiss the death screen before redirecting.
-      showDialog({
-        text: ev.text,
-        image: ev.image,
-        button: "Sair",
-        onClose: () => {
-          location.href = config.LOSE_URL;
-        },
-      });
+      showDeathScreen(ev.text, ev.image);
       return true;
     }
   }
@@ -117,13 +107,13 @@ function relocateAfterCapture(captureCount) {
   busy = false; // capture locked input; the new map hands control back
 }
 
-async function onAction(action) {
+function onAction(action) {
   if (busy || game.status !== "playing") return;
   busy = true;
   const { state, events } = tick(game, action);
   game = state;
   if (game.status === "playing") render();
-  const terminal = await handleEvents(events);
+  const terminal = handleEvents(events);
   if (terminal) clearTimeLimit(); // won/died another way — disarm the time death
   if (!terminal) busy = false; // stay locked once the game ends
 }

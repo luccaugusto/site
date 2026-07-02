@@ -6,6 +6,7 @@ import {
   shortestPath,
   shortestStep,
   neighborIds,
+  dirTo,
 } from "./graph.js";
 import { randInt, pick, shuffle } from "./rng.js";
 import * as CONTENT from "./content.js";
@@ -43,37 +44,32 @@ export function canConnect(rooms, aId, bId, dir, maxDegree) {
   return true;
 }
 
+// A fresh direction order is shuffled per candidate j, not once for the whole
+// call — each candidate costs one shuffle's worth of rng() draws, which the
+// seeded-map guarantee (?seed=N) depends on. Don't hoist the shuffle.
+function connectToAny(rooms, i, candidates, rng, maxDegree) {
+  for (const j of candidates)
+    for (const dir of shuffle(rng, DIRECTIONS))
+      if (canConnect(rooms, i, j, dir, maxDegree)) {
+        connect(rooms, i, j, dir);
+        return true;
+      }
+  return false;
+}
+
 export function buildGraph(config, rng) {
   const { ROOM_COUNT, MAX_DEGREE, EXTRA_EDGE_RATIO } = config;
   const rooms = Array.from({ length: ROOM_COUNT }, (_, i) => makeRoom(i));
 
   // Spanning tree: attach each new room to a random already-placed room → guarantees connectivity.
   for (let i = 1; i < ROOM_COUNT; i++) {
-    let done = false;
-    for (const j of shuffle(
+    connectToAny(
+      rooms,
+      i,
+      shuffle(rng, Array.from({ length: i }, (_, k) => k)),
       rng,
-      Array.from({ length: i }, (_, k) => k),
-    )) {
-      for (const dir of shuffle(rng, DIRECTIONS)) {
-        if (canConnect(rooms, i, j, dir, MAX_DEGREE)) {
-          connect(rooms, i, j, dir);
-          done = true;
-          break;
-        }
-      }
-      if (done) break;
-    }
-    if (!done) {
-      // fallback: any earlier room with any free reciprocal slot
-      outer: for (let j = 0; j < i; j++)
-        for (const dir of DIRECTIONS) {
-          if (canConnect(rooms, i, j, dir, MAX_DEGREE)) {
-            connect(rooms, i, j, dir);
-            done = true;
-            break outer;
-          }
-        }
-    }
+      MAX_DEGREE,
+    );
   }
 
   // Extra edges → loops & dead-ends (meaningful choices).
@@ -102,31 +98,27 @@ function pickSpawn(rooms, config, rng) {
   return pick(rng, eligible.length ? eligible : rooms).id;
 }
 
-function pickExit(rooms, spawnId, config) {
-  const dist = bfsDistances(rooms, spawnId);
+function farthestFrom(dist, spawnId, eligible) {
   let best = spawnId,
     bestD = -1;
-  for (const r of rooms) {
-    if (r.id === spawnId || degree(r) > config.EXIT_MAX_DOORS) continue;
+  for (const r of eligible) {
+    if (r.id === spawnId) continue;
     const d = dist.get(r.id) ?? -1;
     if (d > bestD) {
       bestD = d;
       best = r.id;
     }
   }
-  if (best === spawnId) {
-    // No degree-eligible room found — fall back to the farthest room regardless of cap,
-    // so the exit is never the spawn (a winnable map must have exit !== spawn).
-    for (const r of rooms) {
-      if (r.id === spawnId) continue;
-      const d = dist.get(r.id) ?? -1;
-      if (d > bestD) {
-        bestD = d;
-        best = r.id;
-      }
-    }
-  }
   return best;
+}
+
+function pickExit(rooms, spawnId, config) {
+  const dist = bfsDistances(rooms, spawnId);
+  const capped = rooms.filter((r) => degree(r) <= config.EXIT_MAX_DOORS);
+  const best = farthestFrom(dist, spawnId, capped);
+  // No degree-eligible room found — fall back to the farthest room regardless of cap,
+  // so the exit is never the spawn (a winnable map must have exit !== spawn).
+  return best !== spawnId ? best : farthestFrom(dist, spawnId, rooms);
 }
 
 export function generateMap(config, rng) {
@@ -154,82 +146,103 @@ export function generateMap(config, rng) {
 // so it is provably correct and never recomputed during play.
 function makeClue(rooms, room, kind, exitId, config, rng) {
   if (room.id === exitId) return null;
-  if (CONTENT.toggleLamp(kind)) return null; // lamps stay a free toggle
+  if (kind === "lampada") return null; // lamps stay a free toggle
   if (rng() >= config.CLUE_PROP_CHANCE) return null; // most props are empty
   const stepTo = shortestStep(rooms, room.id, exitId);
-  const dir = DIRECTIONS.find((d) => rooms[room.id].doors[d] === stepTo) ?? null;
+  const dir = dirTo(rooms[room.id], stepTo);
   if (!dir) return null;
   return { dir, text: CONTENT.fillClue(pick(rng, CONTENT.CLUE_EXIT), dir) };
 }
 
-export function placeContent(map, config, rng) {
+function computeTruePath(map) {
   const { rooms, spawnId, exitId } = map;
   const path = shortestPath(rooms, spawnId, exitId);
-  const truePathSet = new Set(path);
-  const trueDoors = new Set(); // `${roomId}:${dir}` of doors along spawn→exit
+  const roomSet = new Set(path);
+  const doorSet = new Set(); // `${roomId}:${dir}` of doors along spawn→exit
   for (let i = 0; i < path.length - 1; i++) {
     const a = path[i],
       b = path[i + 1];
-    const dir = DIRECTIONS.find((d) => rooms[a].doors[d] === b);
-    trueDoors.add(`${a}:${dir}`);
+    const dir = dirTo(rooms[a], b);
+    doorSet.add(`${a}:${dir}`);
   }
+  return { roomSet, doorSet };
+}
 
-  // Props — some carry a truthful clue pointing toward the exit; the rest are free
-  // to examine. See makeClue for how the direction is resolved.
+// Props — some carry a truthful clue pointing toward the exit; the rest are free
+// to examine. See makeClue for how the direction is resolved.
+function placeProps(map, config, rng) {
+  const { rooms, spawnId, exitId } = map;
   for (const room of rooms) {
     if (room.id === spawnId) continue;
     const n = randInt(rng, config.PROPS_PER_ROOM[0], config.PROPS_PER_ROOM[1]);
     for (let k = 0; k < n; k++) {
-      const kind = pick(rng, CONTENT.PROP_KINDS);
-      const clue = makeClue(rooms, room, kind, exitId, config, rng);
-      room.props.push({ id: `${room.id}-${k}`, kind, clue });
+      const spawn = pick(rng, CONTENT.PROP_SPAWNS);
+      const clue = makeClue(rooms, room, spawn.kind, exitId, config, rng);
+      room.props.push({
+        id: `${room.id}-${k}`,
+        kind: spawn.kind,
+        state: { ...spawn.state },
+        clue,
+      });
     }
   }
+}
 
-  // Trap rooms: off the true path, never spawn/exit.
+// Trap rooms: off the true path, never spawn/exit.
+function placeTraps(map, truePathRooms, config, rng) {
+  const { rooms, spawnId, exitId } = map;
   const offPath = rooms.filter(
-    (r) => !truePathSet.has(r.id) && r.id !== spawnId && r.id !== exitId,
+    (r) => !truePathRooms.has(r.id) && r.id !== spawnId && r.id !== exitId,
   );
   for (const r of shuffle(rng, offPath).slice(0, config.TRAP_ROOM_COUNT))
     r.trap = { kind: "pit" };
+}
 
-  // Person entity: exactly one harmless celebrity per map, in a random room that
-  // is reachable and safe (never spawn, exit, or a trap room).
+// Person entity: exactly one harmless celebrity per map, in a random room that
+// is reachable and safe (never spawn, exit, or a trap room).
+function placePerson(map, rng) {
+  const { rooms, spawnId, exitId } = map;
   const personRooms = rooms.filter(
     (r) => r.id !== spawnId && r.id !== exitId && !r.trap,
   );
   if (personRooms.length) {
     pick(rng, personRooms).person = { kind: pick(rng, CONTENT.PEOPLE).id };
   }
+}
 
-  // Hints
+function placeHints(map, trueDoors, config, rng) {
+  const { rooms, exitId } = map;
   for (const room of rooms) {
     if (room.id === exitId) continue;
     if (rng() > config.HINT_ROOM_CHANCE) continue;
     const doorDirs = DIRECTIONS.filter((d) => room.doors[d] !== undefined);
     if (!doorDirs.length) continue;
+
+    let dir, deceptive, text;
     if (rng() < config.DECEPTIVE_HINT_RATIO) {
       const lyingDirs = doorDirs.filter(
         (d) => !trueDoors.has(`${room.id}:${d}`),
       );
       if (!lyingDirs.length) continue; // can't lie without hitting the true path → skip
-      const dir = pick(rng, lyingDirs);
-      room.hint = {
-        text: CONTENT.fillHint(pick(rng, CONTENT.HINT_DECEPTIVE), dir),
-        deceptive: true,
-        targetDir: dir,
-      };
+      dir = pick(rng, lyingDirs);
+      deceptive = true;
+      text = CONTENT.fillHint(pick(rng, CONTENT.HINT_DECEPTIVE), dir);
     } else {
       const stepTo = shortestStep(rooms, room.id, exitId);
-      const dir =
-        DIRECTIONS.find((d) => room.doors[d] === stepTo) ?? pick(rng, doorDirs);
-      room.hint = {
-        text: CONTENT.fillHint(pick(rng, CONTENT.HINT_TRUTHFUL), dir),
-        deceptive: false,
-        targetDir: dir,
-      };
+      dir = dirTo(room, stepTo) ?? pick(rng, doorDirs);
+      deceptive = false;
+      text = CONTENT.fillHint(pick(rng, CONTENT.HINT_TRUTHFUL), dir);
     }
+    room.hint = { text, deceptive, targetDir: dir };
   }
+}
+
+export function placeContent(map, config, rng) {
+  const { roomSet, doorSet } = computeTruePath(map);
+  placeProps(map, config, rng);
+  placeTraps(map, roomSet, config, rng);
+  placePerson(map, rng);
+  placeHints(map, doorSet, config, rng);
   return map;
 }
 

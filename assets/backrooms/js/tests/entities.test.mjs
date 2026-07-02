@@ -15,7 +15,7 @@ const cfg = {};
 test('wanderer moves to an adjacent room', () => {
   const rooms = lineRooms();
   const e = { id: 0, type: 'wanderer', speed: 1, roomId: 2 };
-  const dest = decide({ rooms, playerRoom: 0, config: cfg, entities: [e] }, e, makeRng(5));
+  const dest = decide(rooms, e, makeRng(5));
   assert.ok([1, 3].includes(dest));
 });
 
@@ -23,7 +23,7 @@ test('decide ignores non-wanderer entity types (they never move)', () => {
   const rooms = lineRooms();
   for (const type of ['hunter', 'sprinter', 'stalker']) {
     const e = { id: 0, type, speed: 1, roomId: 4 };
-    assert.equal(decide({ rooms, playerRoom: 0, config: cfg, entities: [e] }, e, makeRng(1)), null);
+    assert.equal(decide(rooms, e, makeRng(1)), null);
   }
 });
 
@@ -32,8 +32,7 @@ test('stepEntities flags a catch when a wanderer reaches the player room', () =>
   const rooms = [0, 1].map(makeRoom);
   connect(rooms, 0, 1, 'ahead');
   const state = { rooms, playerRoom: 0, config: cfg, entities: [{ id: 0, type: 'wanderer', speed: 1, roomId: 1 }] };
-  const { caught, caughtBy } = stepEntities(state, makeRng(1));
-  assert.equal(caught, true);
+  const { caughtBy } = stepEntities(state, makeRng(1));
   assert.equal(caughtBy.id, 0);
 });
 

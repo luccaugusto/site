@@ -640,6 +640,18 @@ a .crooked-header {
 .backrooms-entry:hover img {
 	filter: drop-shadow(0 0 14px #fff);
 }
+/* Narrow viewports: pull the doorway in from the edge and shrink it so it
+   isn't clipped. Must come AFTER the base rules above — same specificity,
+   so source order decides. */
+@media (max-width: 808px) {
+	.zine-bottom .backrooms-entry {
+		left: 70%;
+		margin-left: 0;
+	}
+	.backrooms-entry img {
+		width: 40px;
+	}
+}
 
 /* ==========================================================================
    CAVEIRA ANFITRIÃ — bottom-left mascot that tells the "piada do dia" in a

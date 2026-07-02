@@ -20,6 +20,10 @@ export function neighborIds(room) {
   return out;
 }
 
+export function dirTo(room, neighborId) {
+  return DIRECTIONS.find((d) => room.doors[d] === neighborId) ?? null;
+}
+
 export function bfsDistances(rooms, fromId) {
   const dist = new Map([[fromId, 0]]);
   const queue = [fromId];
@@ -51,19 +55,14 @@ function bfsParents(rooms, fromId, toId) {
   return parent;
 }
 
-export function shortestStep(rooms, fromId, toId) {
-  if (fromId === toId) return null;
-  const parent = bfsParents(rooms, fromId, toId);
-  if (!parent.has(toId)) return null;
-  let node = toId;
-  while (parent.get(node) !== fromId) node = parent.get(node);
-  return node;
-}
-
 export function shortestPath(rooms, fromId, toId) {
   const parent = bfsParents(rooms, fromId, toId);
   if (!parent.has(toId)) return null;
   const path = [toId];
   while (path[0] !== fromId) path.unshift(parent.get(path[0]));
   return path;
+}
+
+export function shortestStep(rooms, fromId, toId) {
+  return shortestPath(rooms, fromId, toId)?.[1] ?? null;
 }

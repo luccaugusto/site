@@ -1,5 +1,5 @@
 import { config } from "./config.js";
-import { PROP_SPRITES, PEOPLE } from "./content.js";
+import { propSpriteUrls, PEOPLE } from "./content.js";
 
 // Images referenced ONLY from backrooms.css. The browser won't fetch these until
 // the element that uses them first renders — background.jpg the moment the first
@@ -23,7 +23,7 @@ const CSS_IMAGES = [
 // Deduped so an asset referenced twice is only fetched once.
 export function collectImageUrls() {
   const urls = [
-    ...Object.values(PROP_SPRITES),
+    ...propSpriteUrls(),
     ...PEOPLE.map((p) => p.image),
     config.INTRO_GIF,
     ...CSS_IMAGES,

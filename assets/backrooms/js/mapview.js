@@ -10,6 +10,31 @@ import { DIRECTIONS, DELTA } from "./graph.js";
 //   reveal   — which rooms to lay out (visited set, or all rooms for the full/debug map)
 //   here     — the room to highlight as the current position (or null)
 //   markEnds — when true, draw the icon + label on spawn/exit (win screen); minimap keeps it terse
+// Grid geometry for the layout: cell size that fits the box (the square fills
+// ~70% of its cell, leaving gaps for door links), and pixel-space helpers to
+// go from a room's grid coordinate to its cell centre.
+function computeGrid(coords, width, height, pad) {
+  const xs = [...coords.values()].map((c) => c.x),
+    ys = [...coords.values()].map((c) => c.y);
+  const minX = Math.min(...xs),
+    maxX = Math.max(...xs),
+    minY = Math.min(...ys),
+    maxY = Math.max(...ys);
+  const cols = maxX - minX + 1,
+    rows = maxY - minY + 1;
+
+  const cell = Math.max(
+    1,
+    Math.floor(Math.min((width - 2 * pad) / cols, (height - 2 * pad) / rows)),
+  );
+  const sq = Math.max(4, Math.round(cell * 0.7));
+  const offX = (width - cols * cell) / 2; // centre the grid in the box
+  const offY = (height - rows * cell) / 2;
+  const cx = (c) => offX + (c.x - minX) * cell + cell / 2; // cell-centre pixel
+  const cy = (c) => offY + (c.y - minY) * cell + cell / 2;
+  return { sq, cx, cy };
+}
+
 export function buildMapEl(
   state,
   {
@@ -23,26 +48,7 @@ export function buildMapEl(
   },
 ) {
   const coords = layoutVisited(state.rooms, reveal, state.spawnId);
-
-  const xs = [...coords.values()].map((c) => c.x),
-    ys = [...coords.values()].map((c) => c.y);
-  const minX = Math.min(...xs),
-    maxX = Math.max(...xs),
-    minY = Math.min(...ys),
-    maxY = Math.max(...ys);
-  const cols = maxX - minX + 1,
-    rows = maxY - minY + 1;
-
-  // Cell size that fits the box; the square fills ~70% of its cell, leaving gaps for door links.
-  const cell = Math.max(
-    1,
-    Math.floor(Math.min((width - 2 * pad) / cols, (height - 2 * pad) / rows)),
-  );
-  const sq = Math.max(4, Math.round(cell * 0.7));
-  const offX = (width - cols * cell) / 2; // centre the grid in the box
-  const offY = (height - rows * cell) / 2;
-  const cx = (c) => offX + (c.x - minX) * cell + cell / 2; // cell-centre pixel
-  const cy = (c) => offY + (c.y - minY) * cell + cell / 2;
+  const { sq, cx, cy } = computeGrid(coords, width, height, pad);
 
   const map = document.createElement("div");
   map.className = "br-map";

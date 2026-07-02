@@ -44,6 +44,8 @@ export function showWinScreen(state, config, escapeMs = null) {
     location.href = config.WIN_URL;
   });
 
-  overlay.append(h, p, ...(time ? [time] : []), map, btn);
+  overlay.append(h, p);
+  if (time) overlay.append(time);
+  overlay.append(map, btn);
   document.body.append(overlay);
 }
