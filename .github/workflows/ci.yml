@@ -36,7 +36,7 @@ jobs:
 
       - name: Deploy the website
         run: >-
-          rsync -avz _site/ $DEPLOY_USERNAME@$DEPLOY_SERVER:/var/www/blog.luccaaugusto.xyz/html/
+          rsync -avz _site/ $DEPLOY_USERNAME@$DEPLOY_SERVER:/var/www/luccaaugusto.xyz/html/
         env:
           DEPLOY_SERVER: ${{ secrets.DEPLOY_SERVER }}
           DEPLOY_USERNAME: ${{ secrets.DEPLOY_USERNAME }}
