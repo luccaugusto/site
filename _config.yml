@@ -22,7 +22,7 @@ baseurl: "" # the subpath of your site, e.g. /blog
 url: "https://luccaaugusto.xyz" # the base hostname & protocol for your site, e.g. http://example.com
 github_username: luccaugusto
 url_pds: "https://pds.luccaaugusto.xyz"
-url_portfolio: "https://luccaaugusto.xyz"
+url_portfolio: "https://arte.luccaaugusto.xyz"
 url_dev_portfolio: "https://dev.luccaaugusto.xyz"
 url_mal: "https://myanimelist.net/profile/luccaugusto"
 url_letterboxd: "https://letterboxd.com/luccaugusto/"
