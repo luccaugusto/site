@@ -145,7 +145,7 @@ Used consistently across the redesign and the two scoped stylesheets:
 
 Headings use the **`Ethnocentric`** font (`@font-face`,
 `assets/Ethnocentric-Regular.otf`); the homepage splash tagline uses
-**`BetterVCR`** (`assets/BetterVCR 25.09.ttf`).
+**`VCR_MONO`** (`assets/VCR_OSD_MONO.ttf`).
 
 ### `assets/css/style.css` (global)
 
