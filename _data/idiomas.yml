@@ -1,0 +1,4 @@
+# Nomes dos idiomas usados no seletor de tradução dos posts (_includes/idiomas.html).
+# A chave é o valor de `lang:` no front matter do post.
+pt-BR: Português
+en: English

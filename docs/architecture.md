@@ -50,6 +50,31 @@ extra data files feed the homepage.
 | `gongo.yml` | **Hand-maintained** | The "Você e o Gongo" links/guide. Not touched by `build.sh`. |
 | `piadas.yml` | **Hand-maintained** | Dad-joke puns for the homepage caveira host (`piada.js` bakes them in at build time). |
 | `splashes.yml` | **Hand-maintained** | Rotating homepage splash taglines (`splash.js` bakes them in). |
+| `idiomas.yml` | **Hand-maintained** | Language name per `lang:` code, for the post translation tabs (see *Translated posts* below). |
+
+### Translated posts
+
+A post that exists in more than one language is **two separate files in the same
+collection**, paired by front matter rather than by filename:
+
+```yaml
+lang: en                  # BCP-47 code; `site.lang` (pt-BR) is the default
+translation_key: roadway  # same arbitrary slug on every version of the text
+```
+
+- `_includes/idiomas.html` collects every item in the collection sharing the
+  `translation_key` and renders the language tabs under the post title. It emits
+  nothing while only one version exists, so a post can carry the key from the
+  start and grow its translation later.
+- `head.html` emits an `<link rel="alternate" hreflang>` per version, and
+  `post.html` sets `<html lang>` from the page.
+- **The listings show one entry per text, not per translation**: `lista.html`
+  and `last_posts.html` drop a foreign-language version only once the `site.lang`
+  one it pairs with actually exists. A post with no Portuguese counterpart yet
+  stays listed — hiding it would make it unreachable.
+- Adding a language is `_data/idiomas.yml` plus the two front-matter keys; the
+  tab label is the code's first segment upcased (`pt-BR` → PT), the full name
+  from the data file becomes its `title`.
 
 ### Directories at a glance
 
@@ -78,7 +103,7 @@ extra data files feed the homepage.
 |--------|--------------|---------|
 | `home.html` | `<html class="zine-home">` + `<body class="palmtree">`; drops in the noise overlay then `{{ content }}`. The page supplies its own structure. | `index`, `gongo`, `misc`, `downloads` |
 | `post.html` | **Magazine** shell (`.zine-body palmtree` → `.magazine-layout`): back button, optional rotated title, `.magazine-content` (optional `single_column`), scroll-to-top, and a decorative `#magazine-holding-hand` (`mao.png`). | blog posts, `gram`, `treino`, `standup` |
-| `lista.html` | **Zine-panel list** shell (`palmtree` bg + a single `.zine-panel.panel-lista`): back button, crooked-header title, and a `.lista-itens` list of `site[page.collection]` items as title links. | `blog`, `tablaturas` |
+| `lista.html` | **Zine-panel list** shell (`palmtree` bg + a single `.zine-panel.panel-lista`): back button, crooked-header title, and a `.lista-itens` list of `site[page.collection]` items as title links, minus redundant translations. | `blog`, `tablaturas` |
 | `fotos.html` | Magazine shell variant (`.zine-body`) that hides the title when it's literally "Fotos". | `skate` |
 | `gallery.html` | `.zine-body palmtree billboard-page`: back button + a `.gallery-grid` (columns from `page.columns`) rendered **inside the billboard screen** (via the `billboard` include). | `wallpapers`, `flores`, `suspensao` |
 | `erro.html` | Minimal `<body class="erro-404">` + noise + content. | `404` |
@@ -97,7 +122,8 @@ to the custom `erro` layout.
 | `noise.html` | Site-wide **film-grain overlay** — a `.overlay.noise` div plus inline `@keyframes grain` CSS, dropped into every layout's `<body>`. Oversized/offset, `pointer-events:none`, `z-index:800`. |
 | `back.html` | "Back" button (`history.back()`). Used by `post`, `gallery`, `fotos`, `lista`, `misc`, `downloads`. |
 | `billboard.html` | The synthwave **billboard** frame (`billboard.png` + a perspective-warped `.billboard-screen` + optional scroll-to-top). Renders `include.content` inside the screen and loads `billboard-screen.js`. Used by the `gallery` layout (wraps the grid) and the homepage (wraps the *Portais* tiles). Accepts `hide_scroll_to_top="true"`. |
-| `last_posts.html` | First blog post titles as links (homepage Blog panel). |
+| `last_posts.html` | First six blog post titles as links (homepage Blog panel), minus redundant translations. |
+| `idiomas.html` | Language tabs for a post that exists in more than one language, paired by `translation_key`. Renders nothing for a single-language post. Used by the `post` layout. |
 | `download_item.html` | Renders one `<li>` for a file in `downloads/` — prettifies the name and adds an extension badge. Used by `downloads.html`. |
 | `window.html` | A draggable "Bem Vindo" popup window (title bar, minimize/close, a YouTube embed). **Dormant** — the markup + `floating-window.js` exist but no page currently includes it. |
 

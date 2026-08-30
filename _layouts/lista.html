@@ -10,9 +10,19 @@
 		<div class="lista-layout">
 			<div class="zine-panel panel-lista">
 				<div class="crooked-header">{{ page.title }}</div>
+				{% comment %}
+					One entry per text, not per translation. A version in a foreign
+					language is dropped only once the site-language one it pairs with
+					actually exists — until then it is the only way to read the post,
+					so it stays listed. The other versions hang off the tabs rendered
+					by _includes/idiomas.html on the post itself.
+				{% endcomment %}
+				{% assign chaves_traduzidas = site[page.collection] | where: "lang", site.lang | map: "translation_key" %}
 				<ul class="lista-itens">
 					{% for item in site[page.collection] %}
+						{% unless item.lang != site.lang and chaves_traduzidas contains item.translation_key %}
 						<li><a href="{{ item.url }}">{{ item.title }}</a></li>
+						{% endunless %}
 					{% endfor %}
 				</ul>
 			</div>

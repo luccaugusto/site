@@ -1,0 +1,23 @@
+{%- comment -%}
+Language tabs for a post that exists in more than one language.
+
+Versions are paired by a shared `translation_key` in the front matter; each one
+declares its own `lang`. Renders nothing until a second version exists, so a
+post can carry the key from day one while the translation is still being written.
+{%- endcomment -%}
+{%- if page.translation_key -%}
+	{%- assign versoes = site[page.collection] | where: "translation_key", page.translation_key | sort: "lang" -%}
+	{%- if versoes.size > 1 -%}
+	<div class="idiomas">
+		{%- for versao in versoes -%}
+			{%- assign nome = site.data.idiomas[versao.lang] | default: versao.lang -%}
+			{%- assign sigla = versao.lang | split: "-" | first | upcase -%}
+			{%- if versao.url == page.url -%}
+			<span class="idioma atual" lang="{{ versao.lang }}" aria-current="page" title="{{ nome }}">{{ sigla }}</span>
+			{%- else -%}
+			<a class="idioma" href="{{ versao.url }}" lang="{{ versao.lang }}" hreflang="{{ versao.lang }}" title="{{ nome }}">{{ sigla }}</a>
+			{%- endif -%}
+		{%- endfor -%}
+	</div>
+	{%- endif -%}
+{%- endif -%}

@@ -1,10 +1,20 @@
+{% comment %}
+	Six most recent posts, one entry per text rather than per translation —
+	same rule as _layouts/lista.html. The counter is tracked by hand because
+	forloop.index would keep counting the versions skipped here.
+{% endcomment %}
+{% assign chaves_traduzidas = site.blog | where: "lang", site.lang | map: "translation_key" %}
+{% assign mostrados = 0 %}
 <ul>
 	{% for post in site.blog %}
-		{% if forloop.index == 7 %}
-			{% break %}
-		{% endif %}
-		<li>
-			<a href="{{ post.url }}">{{ post.title }}</a>
-		</li>
+		{% unless post.lang != site.lang and chaves_traduzidas contains post.translation_key %}
+			{% if mostrados == 6 %}
+				{% break %}
+			{% endif %}
+			<li>
+				<a href="{{ post.url }}">{{ post.title }}</a>
+			</li>
+			{% assign mostrados = mostrados | plus: 1 %}
+		{% endunless %}
 	{% endfor %}
 </ul>

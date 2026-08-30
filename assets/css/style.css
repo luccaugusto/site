@@ -1022,6 +1022,46 @@ a .crooked-header {
     box-shadow: 4px 4px 0px #000;
 }
 
+/* Language tabs under a translated post's title (_includes/idiomas.html) */
+.idiomas {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 26px;
+    padding-left: 6px;
+}
+
+.idioma {
+    display: inline-block;
+    font-family: 'Ethnocentric', sans-serif;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 7px 14px;
+    background-color: #f4f0e6;
+    color: #1a1a1a;
+    border: 2px solid #000;
+    box-shadow: 3px 3px 0px #000;
+    transform: rotate(-2deg);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+/* Alternate the tilt so the tabs read as taped-on labels, not a toolbar */
+.idioma:nth-child(even) {
+    transform: rotate(2deg);
+}
+
+.idioma[href]:hover {
+    background-color: #00f3ff;
+    transform: rotate(0deg) scale(1.1);
+}
+
+.idioma.atual {
+    background-color: #ff2d95;
+    color: #fff;
+    cursor: default;
+}
+
 .magazine-content {
     column-width: 400px;
     column-gap: 80px;

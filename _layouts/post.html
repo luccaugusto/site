@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ page.lang | default: site.lang }}">
 	<head>
 		{% include head.html %}
 	</head>
@@ -11,6 +11,7 @@
 			{% if page.title and page.title != "" %}
 			<div class="magazine-header">
 				<h1 class="magazine-title">{{ page.title }}</h1>
+				{% include idiomas.html %}
 			</div>
 			{% endif %}
 
