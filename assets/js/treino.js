@@ -1,7 +1,7 @@
 // Clone today's workout card to the top of the treino page so it's front and center.
 // The "Semana" cards below stay the single source of truth;
 // this just mirrors the one matching the local
-// weekday (and shows a rest note on weekends, which have no session).
+// weekday (and shows a rest note on any day without a card).
 (() => {
   const root = document.getElementById("treino-hoje");
   const week = document.querySelector(".treino .week");
