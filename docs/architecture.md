@@ -80,8 +80,7 @@ translation_key: roadway  # same arbitrary slug on every version of the text
 
 - `assets/` — `css/`, `js/`, `icons/` (favicons + social/link icons), `img/`
   (UI element images: backgrounds, back/window buttons, `caveira-anfitriao`,
-  `billboard.png`, `noise.png`, `mao.png`, `404.png`, treino demo pics under
-  `img/treino/`), the `Ethnocentric-Regular.otf` heading font, and the
+  `billboard.png`, `noise.png`, `mao.png`, `404.png`), the `Ethnocentric-Regular.otf` heading font, and the
   self-contained **`backrooms/`** game bundle (see §6).
 - `cursors/` — `.cur` cursor files (Adventure Time, etc.) read at build time by
   the Liquid-templated `assets/js/random_cursor.js` (no shell generator).
@@ -136,7 +135,7 @@ to the custom `erro` layout.
 | Home | `/` | `home` | **Zine canvas** of floating panels: *Salve Uriel* (ASCII art), *Meus Trem* (link hub + daily splash tagline), *Blog* (latest posts), *Fotos* (→ feed), *Portais* (three recommendation tiles inside the billboard), *Misc*, a joke-telling *caveira anfitriã*, and a hidden *backrooms* doorway below the billboard. |
 | Blog | `/blog` | `lista` | Zine-panel list of all `_blog` posts as title links; each post renders via `post`. |
 | Feed | `/gram.html` | `post` | **Instagram-like feed** — client-side fetch from PocketBase, with a **search box** (tag/description), carousels, video, and a lightbox. |
-| Treino | `/treino.html` | `post` | A structured **workout sheet**; JS clones today's card to the top and reveals exercise demo images on click. |
+| Treino | `/treino.html` | `post` | A structured **workout sheet**; JS clones today's card to the top. |
 | Gongo | `/gongo.html` | `home` | "Você e o Gongo" — podcast/video links + an image guide (from `gongo.yml`). |
 | Tablaturas | `/tablaturas.html` | `lista` | Guitar tabs (`_tablaturas` collection); each tab renders via `post`. |
 | Misc | `/misc.html` | `home` | Launcher grid of zine-panel cards linking to Tablaturas, Flores, Wallpapers. |
@@ -241,8 +240,7 @@ scripts **`defer`** on every page; the rest are page-local.
 | File | Page | What it does |
 |------|------|--------------|
 | `gram.js` | `gram.html` | The **feed renderer**. Fetches from PocketBase (`window.GRAM_PB_URL`), renders single posts and **carousels** (arrows + dots), images and `<video>`, light thumbnails upgrading to full-res in a **modal lightbox**, per-item **download** buttons, client-side **search** (tag/description), and "Carregar mais" pagination. |
-| `treino.js` | `treino.html` | Clones the workout card matching the **viewer's local weekday** to a "Hoje —" block at the top; shows a rest-day note on weekends. |
-| `treino-images.js` | `treino.html` | Click an exercise name to toggle a demo image (`/assets/img/treino/<slug>.jpg`, from the `<li>`'s `data-ex`). Delegates from `.treino` so it also covers the cloned "Hoje" card. |
+| `treino.js` | `treino.html` | Clones the workout card matching the **viewer's local weekday** to a "Hoje —" block at the top; shows a rest-day note on days without a card. |
 | `billboard-screen.js` | via `billboard.html` | Re-solves the `.billboard-screen` perspective **warp** on every resize from scale-independent corner fractions, so it stays pixel-aligned to the billboard hole at any size (the static `matrix3d` in `style.css` is the no-JS fallback). |
 
 ### Present but dormant

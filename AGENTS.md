@@ -66,7 +66,7 @@ _blog/  _tablaturas/ Collections (output: true → clean, dateless URLs)
 
 *.html               Top-level pages (index, blog, gram, treino, gongo, misc, downloads, …)
 assets/css/          style.css (global), gram.css (feed), treino.css (workout sheet)
-assets/js/           random_cursor, piada, splash (global); gram, treino, treino-images, billboard-screen (page-local)
+assets/js/           random_cursor, piada, splash (global); gram, treino, billboard-screen (page-local)
 assets/backrooms/    Self-contained ES-module browser game (js/, css/, images/) — has a node --test suite
 assets/icons/        favicons + social/link icons (github, letterboxd, instagram, …)
 assets/img/          UI element images (backgrounds, back/window buttons, billboard, noise, caveira)
